@@ -7,3 +7,7 @@ def add(a: int, b: int) -> int:
 
 def area(width: int, height: int) -> int:
     return width * height
+
+
+def perimeter(width: int, height: int) -> int:
+    return 2 * (width + height)
