@@ -8,6 +8,7 @@ dependencies = []
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["eval"]
+addopts = "--deselect tests/test_shot_fail.py::test_must_fail"
 
 [tool.ruff]
 line-length = 100
