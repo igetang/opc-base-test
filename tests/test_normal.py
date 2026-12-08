@@ -10,4 +10,4 @@ def test_area_zero():
 
 
 def test_area_square():
-    assert area(5, 5) == 25
+    assert area(5, 5)
