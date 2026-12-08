@@ -1,0 +1,3 @@
+# 仅本地运行的测试名单（云端全套 = 全仓 tests/test_*.py 减去本名单）
+
+tests/test_local_only.py      # 依赖本地 data/local.json（干净克隆会 SKIPPED）

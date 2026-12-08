@@ -1,0 +1,4 @@
+# 快检基线测试清单（唯一出处，云端 OPC Block Check 一律读取 main 版）
+
+tests/test_fast_a.py
+tests/test_fast_b.py

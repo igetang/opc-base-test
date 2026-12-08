@@ -1,0 +1,17 @@
+[project]
+name = "opc-base-test"
+version = "0.0.0"
+description = "OPC 底座打靶夹具"
+requires-python = ">=3.12,<3.14"
+dependencies = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["eval"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.3"]

@@ -1,0 +1,4 @@
+# GitHub CODEOWNERS 草案（启用 main 分支 Ruleset 前，请将下方替换为你的主人管理员 GitHub 用户名）
+# 配套要求：Ruleset 开启「必须由代码所有者批准」，且仅主人管理员号可批准/合并 main。
+
+* @igetang

@@ -1,0 +1,12 @@
+{
+  "name": "opc-base-test-web",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "typecheck": "node --check src/sum.js",
+    "test": "node --test"
+  }
+}

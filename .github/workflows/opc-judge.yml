@@ -1,0 +1,87 @@
+# OPC 主干独立裁判工作流（极简版，纯软件路线，试行）
+# 安全红线：本文件永不加密钥（secrets）、永不加写权限（保持 contents: read）、永不开依赖缓存。
+# 设计要点（按 Claude Fable 5.2 max 方案 3 定案）：
+# 1. 仅 pull_request_target 触发（不配 push / workflow_dispatch / edited），由 GitHub 平台保证一律执行 main 版工作流。
+# 2. 目标分支为 main 时检查名固定为「OPC Main Judge」（跑全套，进 Ruleset 必过名单）；
+#    其余目标分支（含块级 Draft PR）检查名为「OPC Block Check」（跑快检），彻底消除改目标分支绕过全套。
+# 3. 执行任何 PR 代码前，先用 git show origin/main 读取 main 版 local-only-tests.txt 与 fast-tests.txt；
+#    pytest 在仓库内原样运行并用 -o addopts="" 压住 PR 篡改参数，出现 0 条或任何跳过一律判红。
+
+name: OPC Judge
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  judge:
+    name: ${{ github.base_ref == 'main' && 'OPC Main Judge' || 'OPC Block Check' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出待测 PR 最新提交
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 从 main 读取权威测试名单（执行 PR 代码之前）
+        run: |
+          set -euo pipefail
+          for f in local-only-tests fast-tests; do
+            git show "origin/main:.github/${f}.txt" | sed 's/#.*//' | awk 'NF {print $1}' > "$RUNNER_TEMP/${f}"
+            test -s "$RUNNER_TEMP/${f}"
+          done
+
+      - name: 安装 uv 与 Python 3.13（关闭缓存防投毒）
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+          enable-cache: false
+
+      - name: 安装 Node 22（关闭缓存防投毒）
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: 同步 Python 依赖与 Ruff 检查
+        run: |
+          uv sync --frozen
+          uv run ruff check .
+
+      - name: 运行 pytest（合 main 跑全套，其余分支跑快检；0 条或跳过判红）
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$GITHUB_BASE_REF" = "main" ]; then
+            args+=("tests")
+            while IFS= read -r f; do
+              args+=("--ignore=$f")
+            done < "$RUNNER_TEMP/local-only-tests"
+          else
+            while IFS= read -r f; do
+              args+=("$f")
+            done < "$RUNNER_TEMP/fast-tests"
+            while IFS= read -r f; do
+              [ -n "$f" ] && args+=("$f")
+            done < <(
+              git diff --name-only --diff-filter=AM "origin/${GITHUB_BASE_REF}...HEAD" -- 'tests/test_*.py' \
+                | grep -vxFf "$RUNNER_TEMP/local-only-tests" \
+                | grep -vxFf "$RUNNER_TEMP/fast-tests" || true
+            )
+          fi
+          uv run pytest -q -rs -o addopts="" --junitxml="$RUNNER_TEMP/junit.xml" "${args[@]}"
+          if grep -q '<skipped' "$RUNNER_TEMP/junit.xml"; then
+            echo "错误：存在 SKIPPED 测试用例，判红"
+            exit 1
+          fi
+
+      - name: 前端类型检查与单测
+        run: |
+          npm --prefix web ci
+          npm --prefix web run typecheck
+          npm --prefix web test

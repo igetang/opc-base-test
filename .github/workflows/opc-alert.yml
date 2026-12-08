@@ -1,0 +1,48 @@
+# OPC 受保护路径与已有测试删改提醒工作流（极简版，试行）
+# 安全红线：只检出 main、只做 git diff、永不检出也不执行 PR 代码；不进 main 的 Ruleset 必过名单。
+# 命中任意受保护路径或删改任何已有 tests/ 文件时亮红叉并在摘要列出明细，便于手机/网页批 PR 时一眼核查。
+
+name: OPC Alert
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  protected-and-tests-alert:
+    name: Protected Paths & Tests Alert
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 检出 main（使用主干受保护清单，不检出 PR 代码）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 核查受保护路径与已有测试删改（命中即亮红叉提醒）
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git config core.quotepath false
+          git fetch -q origin "pull/${PR_NUMBER}/head"
+          range="origin/${GITHUB_BASE_REF}...FETCH_HEAD"
+          mapfile -t patterns < <(sed 's/#.*//' .github/protected-paths.txt | awk 'NF {print $1}')
+          test "${#patterns[@]}" -gt 0
+          hits=$(git diff --no-renames --name-only "$range" -- "${patterns[@]}")
+          tests=$(git diff --no-renames --numstat "$range" -- tests/ | awk -F'\t' '$2 != "0" && $2 != "-" {print "- `" $3 "`（删改 " $2 " 行）"}')
+          {
+            echo "### 受保护路径被改"
+            if [ -n "$hits" ]; then
+              printf '%s\n' "$hits" | sed 's/^/- `/;s/$/`/'
+            else
+              echo "无"
+            fi
+            echo ""
+            echo "### 已有测试被删改"
+            echo "${tests:-无}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ -z "$hits$tests" ]

@@ -1,0 +1,25 @@
+# 受保护路径清单（OPC 极简独立裁判路线，按目录级收敛）
+# 任何 PR 改到以下路径时，opc-alert.yml（Protected Paths & Tests Alert）亮红叉并在摘要列出明细。
+# 注：specs/*/tasks.md 每块合入都需要勾选任务行，不放进本清单；已有 tests/ 被删改由 opc-alert.yml 单独核查列出。
+
+.github/
+.gitignore
+pyproject.toml
+uv.lock
+pytest.ini
+*conftest.py
+web/package.json
+web/package-lock.json
+web/vitest.config.*
+specs/*/spec.md
+docs/data-contract.md
+docs/eval.md
+docs/流程/
+scripts/check_*_setup.py
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.agent/
+.agents/
+.codex/
+.claude/
