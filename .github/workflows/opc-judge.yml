@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   judge:
-    name: ${{ github.base_ref == 'main' && 'OPC Main Judge' || 'OPC Block Check' }}
+    name: ${{ github.base_ref == 'main' && 'OPC Main Judge' || 'OPC Block Check (base branch copy)' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

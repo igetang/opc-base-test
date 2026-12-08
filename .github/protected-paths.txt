@@ -14,7 +14,6 @@ web/vitest.config.*
 specs/*/spec.md
 docs/data-contract.md
 docs/eval.md
-docs/流程/
 scripts/check_*_setup.py
 CLAUDE.md
 AGENTS.md
